@@ -132,7 +132,7 @@ mobile/lib/
 
 ---
 
-## Refleksi (100-200 Kata)
+## Refleksi
 
 Melalui tugas ini, saya mempelajari bagaimana pola arsitektur MVVM (Model-View-ViewModel) memisahkan tampilan UI dari logika bisnis dan pengelolaan data di Flutter. Sebelumnya, pengelolaan daftar transaksi, pembaruan form, dan status Mode Jaga Kasir dilakukan langsung di dalam `StatefulWidget` menggunakan `setState()`, sehingga kode UI menjadi menumpuk dan sulit dimaintenance apabila sudah besar. Dengan memisahkan entity serta operasi CRUD SQLite ke layer Model dan Repository, lalu menghubungkannya ke UI lewat `ChangeNotifier` dan widget `Consumer` dari package `provider`, setiap halaman menjadi jauh lebih rapi dan terstruktur.
 
