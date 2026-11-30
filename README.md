@@ -14,6 +14,14 @@ Aplikasi ini menerapkan pola arsitektur **MVVM (Model-View-ViewModel)** mengguna
 
 ---
 
+## Tampilan Aplikasi (Screenshots)
+
+| Halaman Kasir | Input Barang & Cek Selisih | Dikte Barang (Placeholder) |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/cashier.jpg" width="240" /> | <img src="docs/screenshots/form-input.jpg" width="240" /> | <img src="docs/screenshots/stt.jpg" width="240" /> |
+
+---
+
 ## Overview Arsitektur MVVM & Komponennya
 
 Pola **MVVM** memisahkan aplikasi menjadi tiga lapisan utama agar kode modular, mudah dirawat, dan terhindar dari penumpukan logika di UI:
