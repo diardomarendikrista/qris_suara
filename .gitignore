@@ -1,0 +1,30 @@
+# Catatan & rencana lokal
+plan.md
+note.txt
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Node.js (backend/)
+node_modules/
+npm-debug.log*
+
+# Flutter & Dart (mobile/)
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+.vscode/
+**/android/.gradle/
+**/android/local.properties
+**/ios/Pods/
+**/ios/.symlinks/
+
+# OS files
+.DS_Store
+Thumbs.db
