@@ -132,6 +132,27 @@ mobile/lib/
 
 ---
 
+## Unit & Widget Testing (AFL 3)
+
+Pengujian otomatis ditulis menggunakan paket `flutter_test` dengan pola **Arrange – Act – Assert** di folder `mobile/test/` untuk menguji logika bisnis inti dan komponen UI secara terisolasi:
+
+| File Test | Fitur / Komponen yang Diuji | Logika yang Diverifikasi |
+| :--- | :--- | :--- |
+| `mobile/test/qris_transaction_test.dart` | `QrisTransaction` | Perhitungan `itemsTotal`, status pencatatan (`isRecorded`), deteksi selisih nominal (`discrepancy`, `hasDiscrepancy`, `isUnderpaid`) untuk kasus kurang bayar, pas bayar, lebih bayar, transaksi kosong, serta serialisasi `toMap`/`fromMap`. |
+| `mobile/test/sold_item_test.dart` | `SoldItem` | Perhitungan `subtotal` (`qty * unitPrice`), konversi `toMap`/`fromMap` (termasuk nilai default field opsional), dan `copyWith`. |
+| `mobile/test/currency_formatter_test.dart` | `CurrencyFormatter` | Pemformatan angka integer menjadi string mata uang Rupiah (`Rp 0`, ribuan, dan jutaan) dengan pemisah titik lokal Indonesia. |
+| `mobile/test/app_settings_test.dart` | `AppSettings` | Validasi ketersediaan API Key (`hasGeminiApiKey`) pada input kosong/spasi vs terisi, serta pembaruan status `isCashierModeActive` melalui `copyWith`. |
+| `mobile/test/transaction_card_test.dart` | `TransactionCard` (Widget Test) | Render kartu transaksi pada status belum dicatat, kurang bayar, dan nominal sesuai, serta verifikasi interaksi tombol `Input Manual` dan tombol suara TTS. |
+
+### Menjalankan Pengujian
+
+```bash
+cd mobile
+flutter test
+```
+
+---
+
 ## Refleksi
 
 Melalui tugas ini, saya mempelajari bagaimana pola arsitektur MVVM (Model-View-ViewModel) memisahkan tampilan UI dari logika bisnis dan pengelolaan data di Flutter. Sebelumnya, pengelolaan daftar transaksi, pembaruan form, dan status Mode Jaga Kasir dilakukan langsung di dalam `StatefulWidget` menggunakan `setState()`, sehingga kode UI menjadi menumpuk dan sulit dimaintenance apabila sudah besar. Dengan memisahkan entity serta operasi CRUD SQLite ke layer Model dan Repository, lalu menghubungkannya ke UI lewat `ChangeNotifier` dan widget `Consumer` dari package `provider`, setiap halaman menjadi jauh lebih rapi dan terstruktur.
