@@ -5,7 +5,7 @@ import '../models/qris_transaction.dart';
 import '../utils/currency_formatter.dart';
 import '../viewmodels/cashier_viewmodel.dart';
 import '../widgets/transaction_card.dart';
-import '../widgets/voice_placeholder_sheet.dart';
+import '../widgets/voice_dictation_sheet.dart';
 import 'item_form_page.dart';
 
 /// Halaman Kasir Utama (US-01, US-02, US-03) menggunakan [Consumer<CashierViewModel>].
@@ -100,8 +100,11 @@ class CashierPage extends StatelessWidget {
                           (tx) => TransactionCard(
                             transaction: tx,
                             onRecordPressed: () => _openItemForm(context, tx),
-                            onVoicePressed: () => showVoiceDictationPlaceholder(
+                            onVoicePressed: () => showVoiceDictationSheet(
                               context,
+                              transaction: tx,
+                              onItemsParsed: (items) =>
+                                  vm.saveTransactionItems(tx.id, items),
                               onManualFallback: () =>
                                   _openItemForm(context, tx),
                             ),

@@ -6,6 +6,8 @@ note.txt
 .env
 .env.*
 !.env.example
+service-account.json
+*firebase-adminsdk*.json
 
 # Node.js (backend/)
 node_modules/

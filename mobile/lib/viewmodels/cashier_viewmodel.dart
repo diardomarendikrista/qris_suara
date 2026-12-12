@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -6,6 +9,7 @@ import '../models/qris_transaction.dart';
 import '../models/sold_item.dart';
 import '../repositories/settings_repository.dart';
 import '../repositories/transaction_repository.dart';
+import '../services/fcm_service.dart';
 
 /// ViewModel untuk Halaman Kasir Utama (US-01, US-02, US-03).
 ///
@@ -14,7 +18,9 @@ import '../repositories/transaction_repository.dart';
 class CashierViewModel extends ChangeNotifier {
   final TransactionRepository _transactionRepository;
   final SettingsRepository _settingsRepository;
+  final FcmService _fcmService;
   final FlutterTts _tts = FlutterTts();
+  final AudioPlayer _audioPlayer = AudioPlayer();
 
   List<QrisTransaction> _transactions = [];
   bool _isLoading = false;
@@ -26,9 +32,11 @@ class CashierViewModel extends ChangeNotifier {
   CashierViewModel({
     TransactionRepository? transactionRepository,
     SettingsRepository? settingsRepository,
+    FcmService? fcmService,
   }) : _transactionRepository =
            transactionRepository ?? TransactionRepository(),
-       _settingsRepository = settingsRepository ?? SettingsRepository();
+       _settingsRepository = settingsRepository ?? SettingsRepository(),
+       _fcmService = fcmService ?? FcmService();
 
   List<QrisTransaction> get transactions => List.unmodifiable(_transactions);
   bool get isLoading => _isLoading;
@@ -54,6 +62,15 @@ class CashierViewModel extends ChangeNotifier {
       _isCashierModeActive = settings.isCashierModeActive;
       await _applyWakelock(_isCashierModeActive);
       await _configureTts();
+      await _fcmService.initialize(
+        onQrisReceived: (id, grossAmount, issuer) {
+          receiveQrisNotification(
+            id: id,
+            grossAmount: grossAmount,
+            issuer: issuer,
+          );
+        },
+      );
       _transactions = await _transactionRepository.getTransactionsByDate(
         DateTime.now(),
       );
@@ -132,6 +149,31 @@ class CashierViewModel extends ChangeNotifier {
     }
   }
 
+  /// Menyimpan transaksi QRIS yang diterima dari push notification FCM dan membacakannya.
+  Future<void> receiveQrisNotification({
+    required String id,
+    required int grossAmount,
+    required String issuer,
+  }) async {
+    // Hindari duplikasi jika notifikasi untuk order_id yang sama diterima lebih dari sekali.
+    final alreadyExists = _transactions.any((tx) => tx.id == id);
+    if (alreadyExists) return;
+
+    final newTx = QrisTransaction(
+      id: id,
+      grossAmount: grossAmount,
+      issuer: issuer,
+      timestamp: DateTime.now(),
+    );
+
+    await _transactionRepository.insertTransaction(newTx);
+    _transactions = await _transactionRepository.getTransactionsByDate(
+      DateTime.now(),
+    );
+    notifyListeners();
+    speakTransaction(newTx);
+  }
+
   /// Menyimpan atau memperbarui rincian barang terjual pada suatu transaksi.
   Future<void> saveTransactionItems(
     String transactionId,
@@ -153,9 +195,10 @@ class CashierViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Membacakan nominal uang masuk secara berurutan (antrean) menggunakan TTS.
+  /// Memainkan suara "ka-ching" lalu membacakan nominal uang masuk secara berurutan (antrean) menggunakan TTS.
   Future<void> speakTransaction(QrisTransaction tx) {
     _ttsQueue = _ttsQueue.then((_) async {
+      await _playKaching();
       try {
         await _tts.speak(
           'Uang masuk ${tx.grossAmount} rupiah melalui ${tx.issuer}',
@@ -165,6 +208,23 @@ class CashierViewModel extends ChangeNotifier {
       }
     });
     return _ttsQueue;
+  }
+
+  /// Memutar efek suara kasir "ka-ching" sebelum narasi TTS dibacakan.
+  Future<void> _playKaching() async {
+    try {
+      await _audioPlayer.stop();
+      await _audioPlayer.setReleaseMode(ReleaseMode.stop);
+      final done = _audioPlayer.onPlayerComplete.first.timeout(
+        const Duration(milliseconds: 3000),
+      );
+      await _audioPlayer.play(AssetSource('audio/kaching.mp3'));
+      await done;
+      // Jeda singkat agar fokus audio selesai sebelum TTS mulai berbicara.
+      await Future.delayed(const Duration(milliseconds: 120));
+    } catch (_) {
+      // Diabaikan jika berjalan di platform/test tanpa audio plugin.
+    }
   }
 
   /// Mengatur bahasa Indonesia dan mode tunggu selesai agar antrean TTS berjalan berurutan.

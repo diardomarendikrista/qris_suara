@@ -6,7 +6,7 @@ import '../utils/currency_formatter.dart';
 import '../viewmodels/cashier_viewmodel.dart';
 import '../viewmodels/history_viewmodel.dart';
 import '../widgets/transaction_card.dart';
-import '../widgets/voice_placeholder_sheet.dart';
+import '../widgets/voice_dictation_sheet.dart';
 import 'item_form_page.dart';
 
 /// Halaman Riwayat Transaksi dengan Filter Tanggal (US-04) menggunakan [Consumer<HistoryViewModel>].
@@ -134,8 +134,17 @@ class HistoryPage extends StatelessWidget {
                                 await vm.loadHistory(date: vm.selectedDate);
                               }
                             },
-                            onVoicePressed: () => showVoiceDictationPlaceholder(
+                            onVoicePressed: () => showVoiceDictationSheet(
                               context,
+                              transaction: tx,
+                              onItemsParsed: (items) async {
+                                await context
+                                    .read<CashierViewModel>()
+                                    .saveTransactionItems(tx.id, items);
+                                if (context.mounted) {
+                                  await vm.loadHistory(date: vm.selectedDate);
+                                }
+                              },
                               onManualFallback: () async {
                                 final saved = await Navigator.push<bool>(
                                   context,

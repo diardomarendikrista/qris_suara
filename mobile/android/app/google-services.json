@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "771063630819",
+    "project_id": "meridaqr",
+    "storage_bucket": "meridaqr.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:771063630819:android:0064f0308c35f638836ed6",
+        "android_client_info": {
+          "package_name": "com.example.qris_suara"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBkm4DSVtplUYMBK1lbp0HQKIyQQSBhnlQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

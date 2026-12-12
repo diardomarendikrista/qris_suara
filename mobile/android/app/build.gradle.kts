@@ -47,3 +47,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// Aktifkan plugin Google Services secara otomatis jika google-services.json sudah dipasang.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}

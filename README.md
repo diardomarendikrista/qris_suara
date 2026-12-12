@@ -86,26 +86,25 @@ mobile/lib/
 
 ### 1. SQLite (`suara_qris.db`) - Relasi 1-to-Many
 
-**Tabel `transactions`**
-
-| Kolom          | Tipe               | Keterangan                                     |
-| :------------- | :----------------- | :--------------------------------------------- |
-| `id`           | `TEXT PRIMARY KEY` | ID transaksi (contoh: `QRIS-001`)              |
-| `gross_amount` | `INTEGER NOT NULL` | Nominal uang QRIS masuk                        |
-| `issuer`       | `TEXT NOT NULL`    | Sumber pembayaran (GoPay, Dana, OVO, BCA QRIS) |
-| `timestamp`    | `TEXT NOT NULL`    | Waktu transaksi (ISO-8601)                     |
-
-**Tabel `sold_items`**
-
-| Kolom            | Tipe                                | Keterangan                                              |
-| :--------------- | :---------------------------------- | :------------------------------------------------------ |
-| `id`             | `INTEGER PRIMARY KEY AUTOINCREMENT` | ID unik item                                            |
-| `transaction_id` | `TEXT NOT NULL`                     | Foreign Key ke `transactions(id)` (`ON DELETE CASCADE`) |
-| `name`           | `TEXT NOT NULL`                     | Nama barang                                             |
-| `qty`            | `INTEGER NOT NULL`                  | Jumlah barang                                           |
-| `unit_price`     | `INTEGER NOT NULL`                  | Harga satuan                                            |
-| `category`       | `TEXT NOT NULL`                     | Kategori barang (opsional, boleh kosong)                |
-| `note`           | `TEXT NOT NULL`                     | Catatan tambahan (opsional)                             |
+```mermaid
+erDiagram
+    transactions ||--o{ sold_items : "memiliki"
+    transactions {
+        TEXT id PK "Contoh: QRIS-001"
+        INTEGER gross_amount "Nominal uang QRIS masuk"
+        TEXT issuer "GoPay, Dana, OVO, BCA QRIS"
+        TEXT timestamp "Waktu transaksi (ISO-8601)"
+    }
+    sold_items {
+        INTEGER id PK "AUTOINCREMENT"
+        TEXT transaction_id FK "ON DELETE CASCADE"
+        TEXT name "Nama barang"
+        INTEGER qty "Jumlah barang"
+        INTEGER unit_price "Harga satuan"
+        TEXT category "Opsional"
+        TEXT note "Opsional"
+    }
+```
 
 ### 2. SharedPreferences
 
@@ -142,6 +141,7 @@ Pengujian otomatis ditulis menggunakan paket `flutter_test` dengan pola **Arrang
 | `mobile/test/sold_item_test.dart` | `SoldItem` | Perhitungan `subtotal` (`qty * unitPrice`), konversi `toMap`/`fromMap` (termasuk nilai default field opsional), dan `copyWith`. |
 | `mobile/test/currency_formatter_test.dart` | `CurrencyFormatter` | Pemformatan angka integer menjadi string mata uang Rupiah (`Rp 0`, ribuan, dan jutaan) dengan pemisah titik lokal Indonesia. |
 | `mobile/test/app_settings_test.dart` | `AppSettings` | Validasi ketersediaan API Key (`hasGeminiApiKey`) pada input kosong/spasi vs terisi, serta pembaruan status `isCashierModeActive` melalui `copyWith`. |
+| `mobile/test/gemini_parser_service_test.dart` | `GeminiParserService` | Parsing JSON array respons Gemini AI (termasuk pembersihan markdown), fallback `grossAmount` jika harga tidak disebut, validasi API key, dan mock HTTP response. |
 | `mobile/test/transaction_card_test.dart` | `TransactionCard` (Widget Test) | Render kartu transaksi pada status belum dicatat, kurang bayar, dan nominal sesuai, serta verifikasi interaksi tombol `Input Manual` dan tombol suara TTS. |
 
 ### Menjalankan Pengujian
