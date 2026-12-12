@@ -34,6 +34,16 @@ class TransactionRepository {
     return _hydrateTransactions(db, txRows);
   }
 
+  /// Menambahkan transaksi QRIS baru ke SQLite hanya jika ID belum ada (aman untuk background FCM).
+  Future<void> insertTransactionIfAbsent(QrisTransaction transaction) async {
+    final db = await _dbHelper.database;
+    await db.insert(
+      'transactions',
+      transaction.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
+  }
+
   /// Menambahkan transaksi QRIS baru ke SQLite (beserta item jika ada).
   Future<void> insertTransaction(QrisTransaction transaction) async {
     final db = await _dbHelper.database;

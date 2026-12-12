@@ -15,10 +15,32 @@ class MainShellPage extends StatefulWidget {
   State<MainShellPage> createState() => _MainShellPageState();
 }
 
-class _MainShellPageState extends State<MainShellPage> {
+class _MainShellPageState extends State<MainShellPage>
+    with WidgetsBindingObserver {
   int _currentIndex = 0;
 
   static const _pages = [CashierPage(), HistoryPage(), SettingsPage()];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Segarkan daftar transaksi saat aplikasi kembali ke foreground
+    // agar transaksi yang masuk lewat background FCM langsung tampil.
+    if (state == AppLifecycleState.resumed && mounted) {
+      context.read<CashierViewModel>().refreshTransactions();
+    }
+  }
 
   /// Mengganti tab aktif dan menyegarkan ViewModel terkait agar data antar-halaman selalu sinkron.
   void _onDestinationSelected(int index) {

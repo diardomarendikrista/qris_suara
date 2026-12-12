@@ -1,14 +1,30 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+
+import '../models/qris_transaction.dart';
+import '../repositories/transaction_repository.dart';
 
 /// Handler background message FCM (harus berupa fungsi top-level).
+/// Menyimpan transaksi QRIS ke SQLite meskipun aplikasi sedang tertutup/background.
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   try {
+    WidgetsFlutterBinding.ensureInitialized();
     await Firebase.initializeApp();
+    final parsed = FcmService.extractQrisPayload(message);
+    if (parsed != null) {
+      await TransactionRepository().insertTransactionIfAbsent(
+        QrisTransaction(
+          id: parsed.id,
+          grossAmount: parsed.grossAmount,
+          issuer: parsed.issuer,
+          timestamp: DateTime.now(),
+        ),
+      );
+    }
   } catch (_) {
-    // Abaikan jika Firebase belum dikonfigurasi pada platform ini.
+    // Abaikan jika Firebase/SQLite belum siap pada platform ini.
   }
 }
 
@@ -37,6 +53,12 @@ class FcmService {
 
       await messaging.subscribeToTopic(qrisTopic);
 
+      // Tangani notifikasi jika aplikasi dibuka dari kondisi tertutup (terminated).
+      final initialMessage = await messaging.getInitialMessage();
+      if (initialMessage != null) {
+        _handleRemoteMessage(initialMessage, onQrisReceived);
+      }
+
       // Tangani notifikasi saat aplikasi sedang terbuka (foreground).
       FirebaseMessaging.onMessage.listen((message) {
         _handleRemoteMessage(message, onQrisReceived);
@@ -54,9 +76,8 @@ class FcmService {
   }
 
   /// Mengekstrak payload transaksi QRIS dari data pesan FCM.
-  static void _handleRemoteMessage(
+  static ({String id, int grossAmount, String issuer})? extractQrisPayload(
     RemoteMessage message,
-    void Function(String id, int grossAmount, String issuer) onQrisReceived,
   ) {
     final data = message.data;
     final id = (data['order_id'] ?? data['id'] ?? '').toString().trim();
@@ -65,7 +86,21 @@ class FcmService {
     final amount = double.tryParse(rawAmount)?.round() ?? 0;
     final issuer = (data['issuer'] ?? 'QRIS').toString().trim();
 
-    if (id.isEmpty || amount <= 0) return;
-    onQrisReceived(id, amount, issuer.isEmpty ? 'QRIS' : issuer);
+    if (id.isEmpty || amount <= 0) return null;
+    return (
+      id: id,
+      grossAmount: amount,
+      issuer: issuer.isEmpty ? 'QRIS' : issuer,
+    );
+  }
+
+  /// Meneruskan payload transaksi QRIS yang valid ke callback aplikasi.
+  static void _handleRemoteMessage(
+    RemoteMessage message,
+    void Function(String id, int grossAmount, String issuer) onQrisReceived,
+  ) {
+    final parsed = extractQrisPayload(message);
+    if (parsed == null) return;
+    onQrisReceived(parsed.id, parsed.grossAmount, parsed.issuer);
   }
 }
