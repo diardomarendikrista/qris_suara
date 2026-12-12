@@ -81,7 +81,14 @@ app.get('/health', (c) => {
 
 // Endpoint webhook resmi dari Midtrans.
 app.post('/webhook/midtrans', async (c) => {
-  const payload = await c.req.json();
+  const payload = await c.req.json().catch(() => ({}));
+
+  // Midtrans "Test notification URL" mengirim payload uji tanpa signature_key yang valid
+  // dan membutuhkan respons HTTP 200 OK.
+  const orderIdStr = String(payload.order_id || '');
+  if (!payload.signature_key || orderIdStr.startsWith('payment_notif_test')) {
+    return c.json({ ok: true, testPing: true });
+  }
 
   if (!isValidMidtransSignature(payload)) {
     return c.json({ error: 'Signature Midtrans tidak valid' }, 403);
