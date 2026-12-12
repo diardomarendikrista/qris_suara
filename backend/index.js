@@ -12,6 +12,7 @@ const app = new Hono();
 const PORT = Number(process.env.PORT || 4029);
 const MIDTRANS_SERVER_KEY = process.env.MIDTRANS_SERVER_KEY || '';
 const FCM_TOPIC = process.env.FCM_TOPIC || 'qris_alerts';
+const FORWARD_WEBHOOK_URL = (process.env.FORWARD_WEBHOOK_URL || '').trim();
 
 // Inisialisasi Firebase Admin SDK jika file service account tersedia.
 let firebaseReady = false;
@@ -70,6 +71,25 @@ async function sendQrisFcmAlert({ orderId, grossAmount, issuer }) {
   return { dryRun: false, responseId };
 }
 
+/**
+ * Meneruskan payload webhook Midtrans secara paralel (non-blocking) ke URL tujuan lain
+ * jika `FORWARD_WEBHOOK_URL` diisi di `.env`.
+ */
+function forwardWebhookIfConfigured(payload) {
+  if (!FORWARD_WEBHOOK_URL) return;
+  fetch(FORWARD_WEBHOOK_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+    .then((res) => {
+      console.log(`[Forward] ${FORWARD_WEBHOOK_URL} -> status ${res.status}`);
+    })
+    .catch((err) => {
+      console.error(`[Forward] Gagal meneruskan webhook:`, err.message);
+    });
+}
+
 // Endpoint health check server.
 app.get('/health', (c) => {
   return c.json({
@@ -93,6 +113,9 @@ app.post('/webhook/midtrans', async (c) => {
   if (!isValidMidtransSignature(payload)) {
     return c.json({ error: 'Signature Midtrans tidak valid' }, 403);
   }
+
+  // Teruskan payload asli Midtrans ke endpoint lain (mis. meridaqr) tanpa menahan respons 200 OK.
+  forwardWebhookIfConfigured(payload);
 
   const txStatus = payload.transaction_status;
   // Hanya proses transaksi yang sudah berhasil dibayar (settlement / capture).
